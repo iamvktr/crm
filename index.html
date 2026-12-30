@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CRM Técnico — Orçamentos & Visitas | Bela Tintas</title>
+  <link rel="stylesheet" href="styles.css" />
+
+  <link data-react-helmet="true" rel="icon" type="" sizes="16x16" href="https://tfdcy3.vteximg.com.br/arquivos/favicon-bela-tintas.ico"/>
+  <link data-react-helmet="true" rel="canonical" href="https://www.belatintas.com.br/"/>
+</head>
+<body>
+
+  <!-- TELA DE AUTENTICAÇÃO POR SENHA -->
+  <div id="authScreen" class="auth-screen" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <div class="auth-card">
+      <div class="auth-logo-wrap">
+        <img src="logo_bela-tintas.png" alt="Logo Bela Tintas" />
+      </div>
+      <h2 id="authTitle">Acesso Restrito</h2>
+      <p>Informe seu <strong>digitador (login)</strong> e senha individual para abrir o CRM Técnico.</p>
+      <form id="authForm" autocomplete="off">
+        <div class="auth-input-wrap">
+          <input id="authLogin" type="text" placeholder="Digitador (login)..." required autofocus />
+        </div>
+        <div class="auth-input-wrap">
+          <input id="authPassword" type="password" placeholder="Digite sua senha..." required />
+          <button type="button" id="btnTogglePwd" class="auth-toggle-pwd" title="Mostrar ou ocultar senha" aria-label="Mostrar senha">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+        <button type="submit" class="btn btn-primary auth-submit">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          Entrar
+        </button>
+        <div id="authError" class="auth-error" role="alert">Senha incorreta. Tente novamente.</div>
+      </form>
+      <div class="auth-footer-note">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        Autenticação individual via Supabase Auth
+      </div>
+    </div>
+  </div>
+
+  <!-- CABEÇALHO BELA TINTAS -->
+  <header id="appHeader" class="app-header hidden">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-logo-wrap">
+          <img src="logo_bela-tintas.png" alt="Logo Bela Tintas" class="brand-logo" />
+        </div>
+        <div class="brand-divider" aria-hidden="true"></div>
+        <div>
+          <h1>CRM Técnico | Orçamentos &amp; Visitas</h1>
+          <p>Controle de Prospecção e Fechamento</p>
+        </div>
+      </div>
+
+      <div class="header-fixed-actions">
+        <span id="roleBadge" class="role-badge admin" title="Nível de permissão atual">Admin</span>
+        <button id="btnToggleHeaderMenu" class="btn-menu-toggle" type="button" aria-expanded="false" aria-controls="headerCollapsibleMenu" title="Mostrar ou ocultar ações">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          Ações
+        </button>
+        <a id="btnManageAccess" href="admin-acessos.html" class="btn admin-only hidden" style="text-decoration:none;" title="Cadastrar digitadores e redefinir senhas">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          Gerenciar Acessos
+        </a>
+        <button id="btnLogout" class="btn" type="button" title="Bloquear painel e sair">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          Bloquear
+        </button>
+      </div>
+    </div>
+
+    <div id="headerCollapsibleMenu" class="header-collapsible-menu" aria-hidden="true">
+      <div class="header-collapsible-inner">
+        <div class="header-collapsible-content">
+          <span id="backupReminder" class="backup-reminder" title="Data do último backup JSON exportado">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <span id="backupReminderText">Backup: nunca exportado</span>
+          </span>
+          <div class="view-toggle" role="group" aria-label="Alternar visualização">
+            <button id="btnViewKanban" class="active" type="button" title="Visualizar em Quadro Kanban">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="6" height="18" rx="1"/><rect x="10" y="3" width="6" height="12" rx="1"/><rect x="17" y="3" width="4" height="15" rx="1"/></svg>
+              Quadro
+            </button>
+            <button id="btnViewTable" type="button" title="Visualizar em Lista / Tabela">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+              Lista
+            </button>
+          </div>
+          <button id="btnAutoBackupToggle" class="auto-backup-toggle active readonly-hide" type="button" title="Ligar ou desligar o backup diário automático às 17h45">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <span id="autoBackupToggleText">Auto Backup 17h45: ON</span>
+          </button>
+          <button id="btnBackupHistory" class="btn readonly-hide" type="button" title="Ver e restaurar cópias internas automáticas">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"/><polyline points="12 7 12 12 15 15"/></svg>
+            Histórico
+          </button>
+          <button id="btnExport" class="btn" type="button" title="Baixar arquivo de backup JSON">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Exportar Backup
+          </button>
+          <button id="btnImportTrigger" class="btn readonly-hide" type="button" title="Restaurar arquivo de backup JSON">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            Importar Backup
+          </button>
+          <input id="importFileInput" type="file" accept=".json,application/json" class="hidden" />
+          <button id="btnPrint" class="btn" type="button" title="Imprimir ou salvar em PDF">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            Imprimir / PDF
+          </button>
+          <button id="btnNewCard" class="btn btn-primary readonly-hide" type="button">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Novo Atendimento
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTEÚDO PRINCIPAL -->
+  <main id="appMain" class="main-container hidden">
+    <section id="chartsPanel" class="charts-panel" aria-label="Indicadores em gráficos circulares">
+      <div class="charts-header-bar">
+        <button id="btnToggleCharts" class="charts-toggle-bar" type="button" aria-expanded="false" aria-controls="chartsCollapsible">
+          <span class="charts-toggle-title">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+            Indicadores e Gráficos
+          </span>
+          <span class="charts-toggle-hint">
+            <span id="chartsToggleLabel">Expandir gráficos</span>
+            <svg class="charts-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="6 9 12 15 18 9"/></svg>
+          </span>
+        </button>
+        <div class="charts-print-btn-wrap">
+          <button id="btnPrintCharts" class="btn-print-charts" type="button" title="Imprimir ou baixar PDF apenas dos indicadores e gráficos">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            Imprimir / PDF
+          </button>
+        </div>
+      </div>
+      <div id="chartsCollapsible" class="charts-collapsible">
+        <div class="charts-collapsible-inner">
+          <div class="charts-grid">
+            <div class="chart-card">
+              <div class="chart-card-header">
+                <h3>Atendimentos Ativos</h3>
+                <span>Em aberto vs. Visitas agendadas</span>
+              </div>
+              <div class="chart-body">
+                <div class="donut-wrap">
+                  <div id="chartVolumeTooltip" class="donut-tooltip"></div>
+                  <svg id="chartVolumeSvg" class="donut-svg" viewBox="0 0 42 42" role="img" aria-label="Gráfico circular de Total em Aberto e Visitas Agendadas"></svg>
+                  <div class="donut-center">
+                    <span>Em aberto</span>
+                    <strong id="chartVolumeCenter">0</strong>
+                  </div>
+                </div>
+                <div id="chartVolumeLegend" class="chart-legend"></div>
+              </div>
+            </div>
+            <div class="chart-card">
+              <div class="chart-card-header">
+                <h3>Valores dos Orçamentos</h3>
+                <span>Em Análise, Aprovados e Reprovados</span>
+              </div>
+              <div class="chart-body">
+                <div class="donut-wrap">
+                  <div id="chartValuesTooltip" class="donut-tooltip"></div>
+                  <svg id="chartValuesSvg" class="donut-svg" viewBox="0 0 42 42" role="img" aria-label="Gráfico circular de valores em análise, aprovados e reprovados"></svg>
+                  <div class="donut-center">
+                    <span>Total</span>
+                    <strong id="chartValuesCenter">R$ 0</strong>
+                  </div>
+                </div>
+                <div id="chartValuesLegend" class="chart-legend"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="toolbar" aria-label="Busca e filtros">
+      <div class="search-box">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="searchInput" type="search" placeholder="Buscar por cliente, cidade, contato, vendedor ou produto..." />
+      </div>
+      <div class="filter-pills" role="group" aria-label="Filtro por status final">
+        <button class="filter-pill active" data-filter="todos" type="button">Todos <span id="countTodos" class="pill-count">0</span></button>
+        <button class="filter-pill" data-filter="andamento" type="button">Em andamento <span id="countAndamento" class="pill-count">0</span></button>
+        <button class="filter-pill pill-approved" data-filter="aprovados" type="button">✓ Aprovados <span id="countAprovados" class="pill-count">0</span></button>
+        <button class="filter-pill pill-rejected" data-filter="recusados" type="button">✕ Recusados <span id="countRecusados" class="pill-count">0</span></button>
+      </div>
+    </section>
+
+    <section id="kanbanView" class="kanban-wrapper">
+      <div id="kanbanBoard" class="kanban-board"></div>
+    </section>
+
+    <section id="tableView" class="table-wrapper hidden">
+      <table>
+        <thead>
+          <tr>
+            <th>Cliente / Empresa</th>
+            <th>Cidade</th>
+            <th>Vendedor</th>
+            <th>Produto / Linha</th>
+            <th>Data</th>
+            <th>Valor Estimado</th>
+            <th>Etapa / Estado</th>
+            <th>Status Final</th>
+            <th style="text-align: right;">Ações</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </section>
+
+    <!-- BOTÃO FLUTUANTE: NOVO ATENDIMENTO -->
+    <button id="fabNewCard" class="fab-new-card readonly-hide" type="button" title="Novo Atendimento" aria-label="Novo Atendimento">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    </button>
+  </main>
+
+  <!-- MODAL: CRIAR / EDITAR / VISUALIZAR ATENDIMENTO -->
+  <div id="cardModalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modalTitle">Novo Atendimento</h2>
+        <button id="btnCloseModal" class="btn-ghost btn-icon" type="button" aria-label="Fechar">✕</button>
+      </div>
+
+      <form id="cardForm">
+        <input id="fieldId" type="hidden" />
+        <div class="modal-body">
+          <div id="readonlyNotice" class="field-alert hidden" style="background-color:#EEF1F8;border-color:#C5CFE6;color:#212121;">
+            🔒 Modo somente leitura: você pode visualizar os dados, mas não pode alterar este registro.
+          </div>
+
+          <div id="authorInfoBanner" class="author-info-banner hidden" role="status">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <span id="authorInfoText"></span>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group full">
+              <div class="client-fields-grid">
+                <div class="form-group autocomplete-wrapper">
+                  <label for="fieldClientCode">Código</label>
+                  <input id="fieldClientCode" type="text" autocomplete="off" maxlength="20" placeholder="Ex: 22075447" />
+                  <div id="clientCodeSuggestions" class="autocomplete-dropdown hidden" role="listbox" aria-label="Sugestões de clientes por código"></div>
+                </div>
+                <div class="form-group autocomplete-wrapper">
+                  <label for="fieldClient">Cliente / Empresa *</label>
+                  <input id="fieldClient" type="text" required autocomplete="off" placeholder="Ex: Terminal Portuário Santos S/A" />
+                  <div id="clientNameSuggestions" class="autocomplete-dropdown hidden" role="listbox" aria-label="Sugestões de clientes por nome"></div>
+                </div>
+              </div>
+              <span class="field-hint">Digite ao menos 2 dígitos do código ou nome para selecionar um cliente da carteira B2B.</span>
+            </div>
+
+            <div class="form-group">
+              <label for="fieldContactName">Nome do Contato</label>
+              <input id="fieldContactName" type="text" placeholder="Ex: Eng. Marcos" />
+            </div>
+
+            <div class="form-group">
+              <label for="fieldPhone">Telefone</label>
+              <input id="fieldPhone" type="tel" inputmode="numeric" maxlength="15" placeholder="(00) 00000-0000" />
+            </div>
+
+            <div class="form-group full">
+              <label for="fieldCity">Cidade</label>
+              <input id="fieldCity" type="text" placeholder="Ex: Santos, Cubatão, São Vicente" />
+            </div>
+
+            <div class="form-group full">
+              <label for="fieldProductInput">Produto / Linha sugerida</label>
+              <div id="productTagsWrapper" class="tags-input-wrapper">
+                <div id="productTagsList" class="tags-list"></div>
+                <input id="fieldProductInput" type="text" class="tags-entry" placeholder="Digite e pressione vírgula (,) ou Enter..." />
+              </div>
+              <input id="fieldProduct" type="hidden" />
+              <span class="field-hint">Separe cada produto por vírgula (,) ou Enter para adicionar como etiqueta.</span>
+            </div>
+
+            <div class="form-group full">
+              <label for="fVendedor">Vendedor <span style="font-weight: 400; color: var(--text-muted);">(obrigatório a partir da etapa 3 - Orçamento)</span></label>
+              <select id="fVendedor">
+                <option value="">Selecione o vendedor...</option>
+                <option value="Q02 - Artur">Q02 - Artur</option>
+                <option value="Q07 - Joziane">Q07 - Joziane</option>
+                <option value="Q12 - Tatiana">Q12 - Tatiana</option>
+                <option value="R47 - Pâmela">R47 - Pâmela</option>
+                <option value="U92 - Victor">U92 - Victor</option>
+                <option value="V16 - Júlia">V16 - Júlia</option>
+                <option value="OUTRO">Outro (inserir manualmente...)</option>
+              </select>
+              <div id="sellerManualRow" class="seller-manual-row hidden">
+                <input id="fVendedorCodigo" type="text" placeholder="Cód." maxlength="12" />
+                <input id="fVendedorNome" type="text" placeholder="Nome do vendedor" />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="fieldDate">Data da Visita / Retorno <span id="labelDateRequired" style="color:#DC2626;display:none;">*</span></label>
+              <input id="fieldDate" type="date" />
+            </div>
+
+            <div class="form-group">
+              <label for="fieldFollowUpDate">Próximo Follow-up <span style="font-weight:400;color:var(--text-muted);">(opcional)</span></label>
+              <input id="fieldFollowUpDate" type="date" />
+            </div>
+
+            <div class="form-group full">
+              <label for="fieldValue">Valor Estimado (R$)</label>
+              <input id="fieldValue" type="text" inputmode="numeric" placeholder="R$ 0,00" value="R$ 0,00" />
+            </div>
+
+            <div class="form-group">
+              <label for="fieldQuoteNumber">N° do Orçamento <span id="labelQuoteRequired" style="color:#DC2626;display:none;">*</span></label>
+              <input id="fieldQuoteNumber" type="text" placeholder="Ex: ORC-2026-041" />
+            </div>
+
+            <div class="form-group">
+              <label for="fieldOrderNumber">N° do Pedido</label>
+              <input id="fieldOrderNumber" type="text" placeholder="Ex: PED-9842" />
+            </div>
+
+            <div class="form-group">
+              <label for="fieldStage">Etapa Atual</label>
+              <select id="fieldStage">
+                <option value="contato">1. Contato com Cliente</option>
+                <option value="visitas">2. Visitas</option>
+                <option value="orcamento">3. Orçamento</option>
+                <option value="final">4. Finalizado</option>
+              </select>
+            </div>
+
+            <div class="form-group hidden" id="visitStatusGroup">
+              <label for="fieldVisitStatus">Estado da Visita</label>
+              <select id="fieldVisitStatus">
+                <option value="agendada">Visita Agendada</option>
+                <option value="concluida">Visita Concluída</option>
+              </select>
+            </div>
+
+            <div class="form-group hidden" id="quoteStatusGroup">
+              <label for="fieldQuoteStatus">Estado do Orçamento</label>
+              <select id="fieldQuoteStatus">
+                <option value="elaboracao">Em Elaboração</option>
+                <option value="analise">Em Análise (Enviado)</option>
+              </select>
+            </div>
+
+            <div class="form-group" id="finalStatusGroup">
+              <label for="fieldFinalStatus">Resultado Final</label>
+              <select id="fieldFinalStatus">
+                <option value="pendente">Pendente</option>
+                <option value="aprovado">✓ Aprovado</option>
+                <option value="recusado">✕ Recusado</option>
+              </select>
+            </div>
+
+            <div class="form-group full hidden" id="rejectionReasonGroup">
+              <label for="fieldRejectionReason">Motivo da Recusa * <span style="font-weight:400;color:#B91C1C;">(obrigatório)</span></label>
+              <select id="fieldRejectionReason">
+                <option value="">Selecione o motivo...</option>
+                <option value="Preço acima do orçamento">Preço acima do orçamento</option>
+                <option value="Prazo de entrega">Prazo de entrega</option>
+                <option value="Fechou com concorrente">Fechou com concorrente</option>
+                <option value="Projeto cancelado / adiado">Projeto cancelado / adiado</option>
+                <option value="Especificação técnica divergente">Especificação técnica divergente</option>
+                <option value="Outro">Outro</option>
+              </select>
+              <input id="fieldRejectionDetail" type="text" class="hidden" style="margin-top:6px;" placeholder="Descreva brevemente o motivo..." />
+            </div>
+
+            <div class="form-group full">
+              <label for="fieldNotes">Observações Técnicas</label>
+              <textarea id="fieldNotes" placeholder="Ex: Piso usinado com manchas de óleo; necessário preparo mecânico e remoção de aditivo..."></textarea>
+            </div>
+
+            <div class="form-group full">
+              <label>Histórico de Interações (Mini-log)</label>
+              <div class="history-log-box">
+                <div class="history-log-input-row readonly-hide">
+                  <input id="fieldHistoryInput" type="text" placeholder="Registrar interação rápida (ex: Liguei p/ cobrar retorno)..." />
+                  <button id="btnAddHistoryLog" type="button" class="btn" style="padding:6px 12px;font-size:0.8rem;">+ Registrar</button>
+                </div>
+                <div id="historyLogList" class="history-log-list"></div>
+              </div>
+            </div>
+          </div>
+
+          <div id="authorConfirmGroup" class="author-confirm-box hidden">
+            <label for="fieldAuthorPassword">Confirmação do Autor * <span id="authorConfirmWho" style="font-weight:400;color:var(--text-secondary);"></span></label>
+            <input id="fieldAuthorPassword" type="password" autocomplete="current-password" placeholder="Digite sua senha para vincular este atendimento ao seu usuário..." />
+            <span class="field-hint">Ao salvar, este atendimento ficará vinculado permanentemente a você como criador/digitador original.</span>
+          </div>
+
+          <div id="modalRuleAlert" class="field-alert hidden" role="alert"></div>
+        </div>
+
+        <div class="modal-footer">
+          <button id="btnPrintCardModal" class="btn" type="button" title="Imprimir ou baixar PDF apenas deste atendimento">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            Imprimir / PDF
+          </button>
+          <div class="modal-footer-right">
+            <button id="btnCancelModal" class="btn" type="button">Fechar</button>
+            <button id="btnSaveCard" class="btn btn-primary readonly-hide" type="submit">Salvar Atendimento</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: AVISO DE ALTERAÇÕES NÃO SALVAS -->
+  <div id="unsavedModalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="unsavedTitle">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h2 id="unsavedTitle">Alterações não salvas</h2>
+        <button id="btnCloseUnsaved" class="btn-ghost btn-icon" type="button" aria-label="Fechar">✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size: 0.9rem; color: var(--text-secondary);">
+          Você fez alterações neste atendimento que ainda não foram salvas. Deseja sair sem salvar as alterações?
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button id="btnStayModal" class="btn" type="button">Continuar editando</button>
+        <button id="btnDiscardChanges" class="btn btn-danger" type="button">Sair sem salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CONFIRMAÇÃO DE EXCLUSÃO -->
+  <div id="confirmModalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h2 id="confirmTitle">Excluir atendimento?</h2>
+        <button id="btnCloseConfirm" class="btn-ghost btn-icon" type="button" aria-label="Fechar">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmMessage" style="font-size: 0.9rem; color: var(--text-secondary);">
+          Tem certeza que deseja excluir este registro? Essa ação não pode ser desfeita.
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button id="btnCancelConfirm" class="btn" type="button">Cancelar</button>
+        <button id="btnDoDelete" class="btn btn-danger" type="button">Excluir</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: HISTÓRICO DE BACKUPS INTERNOS -->
+  <div id="backupHistoryModalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="backupHistoryTitle">
+    <div class="modal modal-sm" style="max-width: 520px;">
+      <div class="modal-header">
+        <h2 id="backupHistoryTitle">Histórico de Backups Internos</h2>
+        <button id="btnCloseBackupHistory" class="btn-ghost btn-icon" type="button" aria-label="Fechar">✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size: 0.82rem; color: var(--text-secondary);">
+          O CRM salva automaticamente até <strong>7 cópias diárias internas</strong> no navegador para restauração rápida. O backup automático em arquivo <strong>.json</strong> também é acionado ao entrar como Admin (se ainda não feito hoje) e às <strong>17h45</strong>.
+        </p>
+        <div id="snapshotList" class="snapshot-list"></div>
+      </div>
+      <div class="modal-footer">
+        <button id="btnSaveSnapshotNow" class="btn" type="button">Criar cópia agora</button>
+        <button id="btnDoneBackupHistory" class="btn btn-primary" type="button">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTAINERS EXCLUSIVOS PARA IMPRESSÃO -->
+  <div id="singleCardPrintArea" aria-hidden="true"></div>
+  <div id="allRecordsPrintArea" aria-hidden="true"></div>
+  <div id="chartsPrintArea" aria-hidden="true"></div>
+
+  <!-- NOTIFICAÇÕES TOAST -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script src="app.js"></script>
+
+</body>
+</html>

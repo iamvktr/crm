@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gerenciar Acessos | CRM Técnico Bela Tintas</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="icon" type="" sizes="16x16" href="https://tfdcy3.vteximg.com.br/arquivos/favicon-bela-tintas.ico"/>
+</head>
+<body>
+
+  <!-- TELA DE LOGIN ADMIN -->
+  <div id="adminAuthScreen" class="auth-screen" role="dialog" aria-modal="true" aria-labelledby="adminAuthTitle">
+    <div class="auth-card">
+      <div class="auth-logo-wrap">
+        <img src="logo_bela-tintas.png" alt="Logo Bela Tintas" />
+      </div>
+      <h2 id="adminAuthTitle">Gestão de Acessos</h2>
+      <p>Entre com uma conta de <strong>Administrador</strong> para gerenciar digitadores e senhas.</p>
+      <form id="adminAuthForm" autocomplete="off">
+        <div class="auth-input-wrap">
+          <input id="adminLoginInput" type="text" placeholder="Digitador (login admin)..." required autofocus />
+        </div>
+        <div class="auth-input-wrap">
+          <input id="adminPwdInput" type="password" placeholder="Senha..." required />
+          <button type="button" id="btnAdminTogglePwd" class="auth-toggle-pwd" title="Mostrar ou ocultar senha" aria-label="Mostrar senha">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+        <button type="submit" class="btn btn-primary auth-submit">Entrar como Admin</button>
+        <div id="adminAuthError" class="auth-error" role="alert"></div>
+      </form>
+      <div class="auth-footer-note">
+        <a href="index.html" style="color: var(--cinza-fundo); font-weight: 700; text-decoration: none;">← Voltar para o CRM</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- CABEÇALHO -->
+  <header id="adminHeader" class="app-header hidden">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-logo-wrap">
+          <img src="logo_bela-tintas.png" alt="Logo Bela Tintas" class="brand-logo" />
+        </div>
+        <div class="brand-divider" aria-hidden="true"></div>
+        <div>
+          <h1>Gerenciar Acessos | Digitadores</h1>
+          <p id="adminWhoAmI">Acesso exclusivo de Administrador</p>
+        </div>
+      </div>
+
+      <div class="header-fixed-actions">
+        <a href="index.html" class="btn" style="text-decoration:none;">← Voltar ao CRM</a>
+        <button id="btnAdminLogout" class="btn" type="button">Sair</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTEÚDO -->
+  <main id="adminMain" class="main-container hidden">
+    <section class="admin-panel-card">
+      <div class="admin-panel-head">
+        <div>
+          <h2>Cadastrar Novo Digitador</h2>
+          <p>Cada pessoa terá seu próprio login, senha individual e identificação automática nos atendimentos criados.</p>
+        </div>
+      </div>
+
+      <form id="createUserForm" class="admin-create-grid" autocomplete="off">
+        <div class="form-group">
+          <label for="newLogin">Digitador (login) *</label>
+          <input id="newLogin" type="text" required placeholder="Ex: victor.u92" />
+        </div>
+        <div class="form-group">
+          <label for="newNome">Nome de Exibição *</label>
+          <input id="newNome" type="text" required placeholder="Ex: Victor" />
+        </div>
+        <div class="form-group">
+          <label for="newCodigo">Código</label>
+          <input id="newCodigo" type="text" maxlength="12" placeholder="Ex: U92" />
+        </div>
+        <div class="form-group">
+          <label for="newRole">Perfil *</label>
+          <select id="newRole">
+            <option value="digitador">Digitador (cria e edita)</option>
+            <option value="admin">Admin (acesso total)</option>
+            <option value="leitura">Somente Leitura</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="newPassword">Senha Inicial *</label>
+          <input id="newPassword" type="password" minlength="6" required placeholder="Mínimo 6 caracteres" />
+        </div>
+        <div class="form-group admin-create-submit">
+          <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;">+ Criar Digitador</button>
+        </div>
+      </form>
+      <div id="createUserMsg" class="field-alert hidden" style="margin-top:12px;"></div>
+    </section>
+
+    <section class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Digitador (Login)</th>
+            <th>Identificação nos Cards</th>
+            <th>Perfil</th>
+            <th>Status</th>
+            <th>Criado em</th>
+            <th style="text-align:right;">Ações</th>
+          </tr>
+        </thead>
+        <tbody id="usersTableBody">
+          <tr><td colspan="6" style="text-align:center;padding:28px;color:var(--text-muted);">Carregando usuários...</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+  <!-- MODAL: REDEFINIR SENHA -->
+  <div id="resetPwdModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="resetPwdTitle">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h2 id="resetPwdTitle">Redefinir Senha</h2>
+        <button id="btnCloseResetPwd" class="btn-ghost btn-icon" type="button" aria-label="Fechar">✕</button>
+      </div>
+      <form id="resetPwdForm">
+        <div class="modal-body">
+          <p id="resetPwdUserLabel" style="font-size:0.86rem;color:var(--text-secondary);"></p>
+          <div class="form-group">
+            <label for="resetPwdValue">Nova Senha (mínimo 6 caracteres)</label>
+            <input id="resetPwdValue" type="password" minlength="6" required placeholder="Digite a nova senha..." />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button id="btnCancelResetPwd" class="btn" type="button">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Salvar Nova Senha</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script src="admin-acessos.js"></script>
+</body>
+</html>
